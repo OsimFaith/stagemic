@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#090B10" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="StageMic" />
+  <title>StageMic — Live Karaoke Mic</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <main class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <h1 class="brand">StageMic</h1>
+      <div class="header-actions">
+        <button id="installBtn" class="pill-btn install hidden" type="button">Install App</button>
+        <button id="devicePill" class="pill-btn" type="button" title="Choose microphone">
+          <span id="statusDot" class="status-dot"></span>
+          <span id="deviceLabel">Ready</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Active Speaker / Live Controls Bar -->
+    <div class="status-bar">
+      <span id="statusSummary" class="status-text">Plug in AUX or headphones for instant sound</span>
+      <div id="liveQuickActions" class="status-actions hidden">
+        <button id="antiHowlBtn" class="chip-action anti-howl" type="button">Anti-Howl</button>
+        <button id="stopBtn" class="chip-action stop" type="button">Stop</button>
+      </div>
+    </div>
+
+    <!-- Contextual Notice / Error Banner -->
+    <div id="noticeBanner" class="notice-banner hidden" role="status"></div>
+
+    <!-- Collapsible In-Page YouTube Karaoke Player -->
+    <section id="ytPanel" class="card yt-panel hidden" aria-label="YouTube Karaoke Video">
+      <form id="ytForm" class="yt-input-row">
+        <input
+          id="ytInput"
+          type="text"
+          placeholder="Paste YouTube karaoke link or video ID..."
+          autocomplete="off"
+        />
+        <button class="yt-load-btn" type="submit">Load</button>
+      </form>
+      <div id="ytFrameWrap" class="yt-frame-wrap hidden">
+        <iframe
+          id="ytFrame"
+          title="YouTube Karaoke Player"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+          allowfullscreen
+        ></iframe>
+      </div>
+      <div class="yt-helper">
+        <span>Plays on the same screen so your mic stays live</span>
+        <a href="https://www.youtube.com/results?search_query=karaoke" target="_blank" rel="noopener">Find songs ↗</a>
+      </div>
+    </section>
+
+    <!-- Center Hero Mic Button + Live Canvas Radial VU Ring -->
+    <section class="hero-wrap" aria-label="Microphone control">
+      <canvas id="vuCanvas" class="vu-canvas" width="488" height="488"></canvas>
+      <button id="micBtn" class="mic-btn" type="button">
+        <svg id="micIconOn" class="mic-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M12 14a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v5a3 3 0 0 0 3 3Zm5-3a1 1 0 1 0-2 0 3 3 0 1 1-6 0 1 1 0 1 0-2 0 5 5 0 0 0 4 4.9V19H9a1 1 0 1 0 0 2h6a1 1 0 1 0 0-2h-2v-3.1A5 5 0 0 0 17 11Z"/>
+        </svg>
+        <svg id="micIconOff" class="mic-icon hidden" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M19 11a1 1 0 1 0-2 0c0 .6-.1 1.1-.3 1.6l1.5 1.5c.5-.9.8-2 .8-3.1ZM15 6a3 3 0 0 0-5.8-1L15 10.8V6ZM4.3 3.3 3 4.6l6 6V11a3 3 0 0 0 4.6 2.5l1.5 1.5A5 5 0 0 1 7 11a1 1 0 1 0-2 0 5 5 0 0 0 4 4.9V19H7a1 1 0 1 0 0 2h6a1 1 0 1 0 0-2h-2v-3.1c1-.2 1.9-.6 2.7-1.2l5.7 5.7 1.3-1.3L4.3 3.3Z"/>
+        </svg>
+        <span id="micTitle" class="mic-title">TAP TO SING</span>
+        <span id="micSubtitle" class="mic-subtitle">Tap once to go live</span>
+      </button>
+    </section>
+
+    <!-- 3 Simple Presets -->
+    <section class="presets" aria-label="Vocal presets">
+      <button class="preset-btn" data-preset="normal" type="button">Normal</button>
+      <button class="preset-btn active" data-preset="karaoke" type="button">Karaoke</button>
+      <button class="preset-btn" data-preset="hall" type="button">Big Hall</button>
+    </section>
+
+    <!-- 2 Friendly Main Sliders -->
+    <section class="card sliders-card">
+      <div class="slider-group">
+        <div class="slider-head">
+          <span>Mic Volume</span>
+          <span id="volumeVal" class="slider-val">17%</span>
+        </div>
+        <input id="volumeSlider" type="range" min="0" max="100" value="17" />
+      </div>
+      <div class="slider-group">
+        <div class="slider-head">
+          <span>Echo</span>
+          <span id="echoVal" class="slider-val accent">20%</span>
+        </div>
+        <input id="echoSlider" class="accent-thumb" type="range" min="0" max="100" value="20" />
+      </div>
+    </section>
+
+    <!-- Bottom Action Bar -->
+    <div class="action-row">
+      <button id="ytToggleBtn" class="btn-primary" type="button">▶ Karaoke Video</button>
+      <button id="fineTuneBtn" class="btn-secondary" type="button">⚙ Fine Tune</button>
+    </div>
+
+    <p class="footnote">Works in Chrome, Safari &amp; Edge · Keep this screen open while singing</p>
+  </main>
+
+  <!-- Fine Tune Bottom Sheet -->
+  <div id="fineTuneBackdrop" class="sheet-backdrop hidden" role="dialog" aria-modal="true" aria-label="Fine Tune">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <h2>Fine Tune</h2>
+        <button id="resetBtn" class="link-btn" type="button">Reset defaults</button>
+      </div>
+
+      <div>
+        <label class="field-label" for="micSelect">Microphone Input</label>
+        <select id="micSelect" class="mic-select">
+          <option value="">Default Microphone</option>
+        </select>
+      </div>
+
+      <div class="slider-group">
+        <div class="slider-head">
+          <span>Bass warmth</span>
+          <span id="bassVal" class="slider-val accent">0 dB</span>
+        </div>
+        <input id="bassSlider" class="violet-thumb" type="range" min="-8" max="8" step="1" value="0" />
+      </div>
+
+      <div class="slider-group">
+        <div class="slider-head">
+          <span>Treble clarity</span>
+          <span id="trebleVal" class="slider-val accent">0 dB</span>
+        </div>
+        <input id="trebleSlider" class="pink-thumb" type="range" min="-8" max="8" step="1" value="0" />
+      </div>
+
+      <div class="my-sound-row">
+        <div>
+          <strong>My Sound</strong>
+          <small id="mySoundSubtitle">Save your favorite sliders</small>
+        </div>
+        <div>
+          <button id="loadMySoundBtn" class="link-btn emerald hidden" type="button">Load</button>
+          <button id="saveMySoundBtn" class="link-btn" type="button">Save</button>
+        </div>
+      </div>
+
+      <div class="slider-group">
+        <div class="slider-head">
+          <span>Anti-hiss gate</span>
+          <span id="gateVal" class="slider-val">-34 dB</span>
+        </div>
+        <input id="gateSlider" type="range" min="-60" max="-18" step="1" value="-34" />
+      </div>
+
+      <div class="slider-group">
+        <div class="slider-head">
+          <span>Low-cut rumble filter</span>
+          <span id="hpfVal" class="slider-val accent">150 Hz</span>
+        </div>
+        <input id="hpfSlider" class="sky-thumb" type="range" min="60" max="200" step="5" value="150" />
+      </div>
+
+      <label class="toggle-row">
+        <div>
+          <strong>Keep screen awake while singing</strong>
+          <small>Prevents screen lock pausing your mic</small>
+        </div>
+        <input id="wakeLockToggle" type="checkbox" checked />
+      </label>
+
+      <label class="toggle-row">
+        <div>
+          <strong>Extra browser echo reduction</strong>
+          <small>Helpful if speaker is very close (may soften singing)</small>
+        </div>
+        <input id="aecToggle" type="checkbox" />
+      </label>
+
+      <button id="closeSheetBtn" class="btn-secondary" type="button" style="width: 100%">Done</button>
+
+      <div class="privacy-note">
+        StageMic Web PWA v1.2.0 · Audio stays 100% on your device (never recorded or uploaded)
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+{
+  "name": "StageMic — Live Karaoke Mic",
+  "short_name": "StageMic",
+  "description": "Turn your phone, tablet, or laptop into a live karaoke microphone with echo, Bass/Treble EQ, Anti-Howl, and embedded YouTube lyrics.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#090B10",
+  "theme_color": "#090B10",
+  "categories": ["music", "entertainment", "utilities"],
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
